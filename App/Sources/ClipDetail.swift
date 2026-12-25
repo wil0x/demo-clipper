@@ -109,6 +109,7 @@ struct ClipDetail: View {
         guard let composition = try? await Cutting.composition(
             of: asset, keeping: pick.ranges(in: model.sentences)
         ) else { return }
+        guard !Task.isCancelled else { return }
         player.replaceCurrentItem(with: AVPlayerItem(asset: composition))
     }
 }

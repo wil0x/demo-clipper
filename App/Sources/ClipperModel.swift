@@ -269,6 +269,11 @@ final class ClipperModel {
 
 extension ClipperModel {
     private func load(_ url: URL, run: Int) async {
+        // A superseded open can start, or finish reading tracks, after the next
+        // file is already current. Letting it reset the model or write the
+        // older SourceInfo hides the picture: the preview follows `source`,
+        // and a missing or audio-only source drops the video surface.
+        guard current(run) else { return }
         let asset = AVURLAsset(url: url)
         self.asset = asset
         videoName = url.lastPathComponent
@@ -282,8 +287,9 @@ extension ClipperModel {
         titleProblem = nil
 
         do {
-            source = try await SourceInfo.load(from: asset)
+            let info = try await SourceInfo.load(from: asset)
             guard current(run) else { return }
+            source = info
             let seconds = Int(source?.duration.seconds ?? 0)
             Logger.run.info("opened .\(url.pathExtension, privacy: .public), \(seconds, privacy: .public)s")
 
