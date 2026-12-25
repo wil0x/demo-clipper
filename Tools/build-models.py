@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Put the models where Clipper looks for them.
 
-    Tools/build-models.py                      # all three from the Hub
+    Tools/build-models.py                      # all four from the Hub
     Tools/build-models.py --clips-local ../clips-training/release/clip-sdk
     Tools/build-models.py --title ../title-training/release/title
 
@@ -11,6 +11,7 @@ What it makes, under `~/Library/Application Support/Clipper/Models`:
     clips/clip_tokenizer.bin      the vocab, as published
     voz/                          the recognizer, Ant Kernels weights and sidecars
     title/ant/title.antk          the Ant Kernels card model, ~247 MB
+    clear/ant/clear-studio.antk   the default Clear variant, ~24 MB
 
 The names are the SDK's, not ours: `Clips(directory:)` adopts a directory only
 when every file `ClipModel` declares is present under exactly those names, and
@@ -46,15 +47,17 @@ DEFAULT_DEST = HOME / "Library/Application Support/Clipper/Models"
 REPO = "desert-ant-labs/clips"
 VOZ_REPO = "desert-ant-labs/voz"
 TITLE_REPO = "desert-ant-labs/title"
+CLEAR_REPO = "desert-ant-labs/clear"
 
 #: The published tags to install. Kept in step with `ClipModel.revision`,
-#: `VozModel.revision` and `TitleModel.revision` in the core, which are the
-#: SDK's own pins, and checked against them rather than trusted. A demo running
-#: different weights than the SDK declares is a bug that looks like a model
-#: regression.
+#: `VozModel.revision`, `TitleModel.revision` and `ClearModel.revision` in the
+#: core, which are the SDK's own pins, and checked against them rather than
+#: trusted. A demo running different weights than the SDK declares is a bug
+#: that looks like a model regression.
 REVISION = "v0.2.1"
 VOZ_REVISION = "v0.7.0"
 TITLE_REVISION = "v0.4.0"
+CLEAR_REVISION = "v0.4.1"
 CORE = Path(__file__).resolve().parent.parent.parent / "desert-ant-core"
 
 
@@ -122,6 +125,22 @@ def fetch_title(destination: Path) -> None:
         destination.unlink()
     destination.mkdir(parents=True, exist_ok=True)
     install(snapshot, destination, ("ant/title.antk",))
+
+
+def fetch_clear(destination: Path) -> None:
+    """Download the default Clear variant at the pinned tag."""
+    try:
+        from huggingface_hub import snapshot_download
+    except ImportError:
+        sys.exit("huggingface_hub is not installed: pip install huggingface_hub")
+    check_revision(CORE / "Sources/Clear/Catalog.swift", CLEAR_REVISION)
+    print(f"Clear from {CLEAR_REPO} at {CLEAR_REVISION} (~24 MB)")
+    os.environ.pop("HF_TOKEN", None)
+    snapshot = Path(snapshot_download(
+        CLEAR_REPO, revision=CLEAR_REVISION,
+        allow_patterns=["ant/clear-studio.antk"]))
+    destination.mkdir(parents=True, exist_ok=True)
+    install(snapshot, destination, ("ant/clear-studio.antk",))
 
 
 def install(source: Path, destination: Path, names: tuple[str, ...]) -> None:
@@ -192,6 +211,9 @@ def main() -> None:
         link_title(local, title)
     else:
         fetch_title(title)
+
+    clear = options.dest / "clear"
+    fetch_clear(clear)
 
     print(f"\n{options.dest}")
 

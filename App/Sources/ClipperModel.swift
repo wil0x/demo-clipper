@@ -13,6 +13,8 @@ final class ClipperModel {
     enum Phase: Equatable {
         case idle
         case extractingAudio(Double)
+        case loadingClear(Double)
+        case enhancing(Double)
         case loadingSpeech(Double)
         case transcribing(Double)
         case preparingModels
@@ -62,8 +64,8 @@ final class ClipperModel {
         /// that happens once at launch rather than per video.
         var total: Double? {
             guard let selectionSeconds else { return nil }
-            return timings.extractingSeconds + timings.readingSeconds
-                + selectionSeconds + (cardTotal ?? 0)
+            return timings.extractingSeconds + timings.enhancingSeconds
+                + timings.readingSeconds + selectionSeconds + (cardTotal ?? 0)
         }
     }
 
@@ -293,6 +295,9 @@ extension ClipperModel {
             guard current(run) else { return }
             sentences = read.sentences
             reading = read
+            Logger.run.info(
+                "cleaned audio in \(read.timings.enhancingSeconds, privacy: .public)s"
+            )
             Logger.run.info("transcribed \(read.sentences.count, privacy: .public) sentences")
 
             let finder = Models.clipFinder
@@ -350,6 +355,8 @@ extension ClipperModel {
         guard current(run), isReading else { return }
         phase = switch stage {
         case .extractingAudio(let fraction): .extractingAudio(fraction)
+        case .loadingClear(let fraction): .loadingClear(fraction)
+        case .enhancing(let fraction): .enhancing(fraction)
         case .loadingSpeech(let fraction): .loadingSpeech(fraction)
         case .transcribing(let fraction): .transcribing(fraction)
         }
@@ -359,7 +366,7 @@ extension ClipperModel {
     /// must not drag back to transcribing.
     private var isReading: Bool {
         switch phase {
-        case .extractingAudio, .loadingSpeech, .transcribing:
+        case .extractingAudio, .loadingClear, .enhancing, .loadingSpeech, .transcribing:
             true
         case .idle, .preparingModels, .selecting, .writingTitles, .ready, .exporting, .failed:
             false

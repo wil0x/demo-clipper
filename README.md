@@ -27,23 +27,25 @@ Homebrew 6 asks you to approve a tap when you add it first. Answering that
 prompt covers Clipper, and `brew trust desert-ant-labs/tap` covers
 anything Desert Ant publishes later.
 
-The three models come off Hugging Face on first run and are cached for every
-run after: Voz is 399MB, Title 247MB, Clips 301MB. Nothing is uploaded and
-nothing needs an account.
+The four models come off Hugging Face on first run and are cached for every
+run after: Clear is 24MB, Voz is 399MB, Title 247MB, Clips 301MB. Nothing is
+uploaded and nothing needs an account.
 
 Clipper checks for updates once a day with
 [Sparkle](https://sparkle-project.org) and asks before installing one. Check
 for Updates is in the Clipper menu.
 
 ```
-video ──► audio ──► Voz ──► sentences ──► Clips ──► Title ──► AVFoundation ──► mp4
+video ──► audio ──► Clear ──► Voz ──► sentences ──► Clips ──► Title ──► AVFoundation ──► mp4
 ```
 
-[Voz](https://desertant.com/models/voz/) transcribes the audio with a time on
-every word. [Clips](https://desertant.com/models/clips/) scores the sentences
-and returns the best spans, ranked. [Title](https://desertant.com/models/title/)
-writes a title and a description for each one. AVFoundation cuts the source to
-the picked ranges, so you export finished mp4s and post them.
+[Clear](https://desertant.com/models/clear/) denoises, dereverbs, and
+loudness-normalizes the extracted audio. [Voz](https://desertant.com/models/voz/)
+transcribes it with a time on every word. [Clips](https://desertant.com/models/clips/)
+scores the sentences and returns the best spans, ranked.
+[Title](https://desertant.com/models/title/) writes a title and a description
+for each one. AVFoundation cuts the source to the picked ranges, so you export
+finished mp4s and post them.
 
 ## Run it
 
@@ -57,7 +59,7 @@ mise trust && mise install
 mise run run       # build Release and open the app
 ```
 
-The three models come off the Hub on first use and are cached, so nothing has
+The four models come off the Hub on first use and are cached, so nothing has
 to be installed first. `mise run models` fetches them ahead of that run, which
 is worth doing before a demo: Title alone is 247MB.
 
@@ -86,6 +88,7 @@ build/Build/Products/Release/clipper my-talk.mp4 --out ./clips
 | `--from-transcript <file>` | clip a JSON transcript instead of a video |
 | `--clips-model <dir>` | read the Clips model from here |
 | `--title-model <dir>` | read the card model from here |
+| `--clear-model <dir>` | read the Clear model from here |
 | `--voz-model <dir>` | read the Voz model from here |
 | `--no-titles` | pick the clips and skip writing them |
 | `--dry-run` | find and print clips without exporting |
@@ -106,7 +109,7 @@ of either, so you can check a run against a reference.
 
 ```
 App/Sources/           the SwiftUI app
-App/Sources/Clipping/  Speech, Reader, ClipFinder, Pick, Cutting, shared with the CLI
+App/Sources/Clipping/  Enhancement, Speech, Reader, ClipFinder, Pick, Cutting, shared with the CLI
 CLI/                   the clipper tool, built by the ClipperCLI target
 Tests/                 the suites, over App/Sources/Clipping
 project.yml            xcodegen. Clipper.xcodeproj is generated and gitignored
@@ -122,9 +125,10 @@ SDK's work starts at timed words and stops at clips and time spans, so reading
 the audio and cutting the file are this app's. Replace `Speech.swift` and
 `Cutting.swift` if you bring your own recognizer or your own editor.
 
-`mise run models` installs all three under `~/Library/Application
-Support/Clipper/Models`, and `CLIPPER_CLIPS_MODEL`, `CLIPPER_TITLE_MODEL` and
-`CLIPPER_VOZ_MODEL` point somewhere else. A model with no directory of its own
+`mise run models` installs all four under `~/Library/Application
+Support/Clipper/Models`, and `CLIPPER_CLEAR_MODEL`, `CLIPPER_CLIPS_MODEL`,
+`CLIPPER_TITLE_MODEL` and `CLIPPER_VOZ_MODEL` point somewhere else. A model
+with no directory of its own
 resolves through the SDK's managed cache in `~/Library/Caches/desert-ant-models`,
 which downloads the revision the SDK is pinned to.
 

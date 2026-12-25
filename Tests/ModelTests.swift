@@ -64,6 +64,7 @@ struct ModelLocationTests {
         #expect(ModelLocations.clipsFiles.contains { $0.hasSuffix(".antk") })
         #expect(ModelLocations.titleFiles.contains { $0.hasSuffix(".antk") })
         #expect(ModelLocations.vozFiles.contains { $0.hasSuffix(".antk") })
+        #expect(ModelLocations.clearFiles.contains { $0.hasSuffix(".antk") })
         #expect(!ModelLocations.clipsFiles.contains { $0.hasSuffix("/") },
                 "the trailing slash is the manifest's directory marker; no file is at that path")
     }

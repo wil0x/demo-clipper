@@ -37,11 +37,11 @@ struct WorkingView: View {
     private func phase(of step: Step) -> String? {
         guard state(of: step) == .running else { return nil }
         return switch model.phase {
-        case .loadingSpeech(let fraction):
+        case .loadingClear(let fraction), .loadingSpeech(let fraction):
             fraction < 1 ? "Downloading" : "Preparing"
         case .preparingModels:
             "Preparing"
-        case .extractingAudio, .transcribing, .selecting,
+        case .extractingAudio, .enhancing, .transcribing, .selecting,
              .writingTitles, .idle, .ready, .exporting, .failed:
             nil
         }
@@ -53,9 +53,11 @@ struct WorkingView: View {
         return switch model.phase {
         case .extractingAudio(let fraction):
             fraction > 0 ? fraction : nil
+        case .enhancing(let fraction):
+            fraction > 0 ? fraction : nil
         case .transcribing(let fraction):
             fraction > 0 ? fraction : nil
-        case .loadingSpeech(let fraction):
+        case .loadingClear(let fraction), .loadingSpeech(let fraction):
             fraction < 1 ? fraction : nil
         case .preparingModels, .selecting,
              .writingTitles, .idle, .ready, .exporting, .failed:
@@ -67,12 +69,14 @@ struct WorkingView: View {
 // Writing titles is not a step: by then the clips are on screen and this panel
 // is gone.
 private enum Step: Int, CaseIterable {
-    case audio, transcript, clips
+    case audio, clean, transcript, clips
 
     init?(_ phase: ClipperModel.Phase) {
         switch phase {
         case .extractingAudio:
             self = .audio
+        case .loadingClear, .enhancing:
+            self = .clean
         case .loadingSpeech, .transcribing:
             self = .transcript
         case .preparingModels, .selecting:
@@ -85,6 +89,7 @@ private enum Step: Int, CaseIterable {
     var title: String {
         switch self {
         case .audio: "Extracting audio"
+        case .clean: "Cleaning audio"
         case .transcript: "Transcribing"
         case .clips: "Generating clips"
         }

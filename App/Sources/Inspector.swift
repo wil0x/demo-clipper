@@ -138,7 +138,7 @@ private struct FileRows: View {
         if sentenceCount > 0 {
             LabeledContent("Transcript", value: sentenceCount.sentenceCount)
             if reading != nil {
-                LabeledContent("Model", value: "Voz")
+                LabeledContent("Model", value: "Clear, Voz")
             }
         }
     }

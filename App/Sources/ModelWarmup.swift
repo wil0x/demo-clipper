@@ -1,14 +1,15 @@
 import Observation
 import SwiftUI
 
-/// Gets all three models ready before anything needs them, so the load and the
+/// Gets all four models ready before anything needs them, so the load and the
 /// first compile happen at launch rather than at a dropped video.
 @MainActor
 @Observable
 final class ModelWarmup {
-    /// The three models a run waits on. Clips and Title fail separately: a
+    /// The four models a run waits on. Clips and Title fail separately: a
     /// machine with the selector and no card model still makes clips.
     enum Model: String, CaseIterable, Identifiable, Equatable {
+        case clear = "Clear"
         case voz = "Voz"
         case clips = "Clips"
         case title = "Title"
@@ -32,17 +33,20 @@ final class ModelWarmup {
     /// first run includes its download; every run after it is load alone.
     private(set) var loadSeconds: [Model: Double] = [:]
 
+    private(set) var clear = State.idle
     private(set) var speech = State.idle
     private(set) var clips = State.idle
     private(set) var title = State.idle
 
+    private var clearWork: Task<Void, Never>?
     private var speechWork: Task<Void, Never>?
     private var clipsWork: Task<Void, Never>?
     private var titleWork: Task<Void, Never>?
 
-    /// Starts all three at once. They come off the Hub independently, so a
+    /// Starts all four at once. They come off the Hub independently, so a
     /// first run fetches them in parallel rather than one behind another.
     func warm() {
+        warmClear()
         warmSpeech()
         warmClips()
         warmTitle()
@@ -50,6 +54,7 @@ final class ModelWarmup {
 
     func state(of model: Model) -> State {
         switch model {
+        case .clear: clear
         case .voz: speech
         case .clips: clips
         case .title: title
@@ -77,9 +82,36 @@ final class ModelWarmup {
     func retry(_ model: Model) {
         guard case .failed = state(of: model) else { return }
         switch model {
+        case .clear: clear = .idle; warmClear()
         case .voz: speech = .idle; warmSpeech()
         case .clips: clips = .idle; warmClips()
         case .title: title = .idle; warmTitle()
+        }
+    }
+
+    /// Fetches Clear and gets it ready, in parallel with the other models.
+    private func warmClear() {
+        guard clearWork == nil else { return }
+        let reader = Models.reader
+        clearWork = Task {
+            if clear != .ready {
+                clear = await reader.enhancementIsDownloaded() ? .preparing : .downloading(0)
+            }
+            let started = Date()
+            do {
+                try await reader.prepareEnhancement { progress in
+                    Task { @MainActor in
+                        self.apply(progress)
+                    }
+                }
+                loadSeconds[.clear] = -started.timeIntervalSinceNow
+                clear = .ready
+            } catch is CancellationError {
+                clear = .idle
+            } catch {
+                clear = .failed(reason(error))
+            }
+            clearWork = nil
         }
     }
 
@@ -161,6 +193,16 @@ final class ModelWarmup {
                 title = .failed(reason(error))
             }
             titleWork = nil
+        }
+    }
+
+    private func apply(_ progress: Enhancement.Progress) {
+        guard clear != .ready else { return }
+        switch progress {
+        case .loading(let fraction):
+            clear = fraction < 1 ? .downloading(fraction) : .preparing
+        case .enhancing:
+            break
         }
     }
 

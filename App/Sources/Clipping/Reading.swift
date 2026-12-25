@@ -13,6 +13,8 @@ struct Reading: Sendable, Equatable {
     struct Timings: Sendable, Equatable {
         /// Pulling the audio out of the video container.
         let extractingSeconds: Double
+        /// Wall clock Clear spent cleaning the extracted audio.
+        let enhancingSeconds: Double
         /// How long the recording is.
         let mediaSeconds: Double
         /// Wall clock Voz spent on it.

@@ -71,6 +71,7 @@ extension ClipperModel.Performance {
     static let sample = ClipperModel.Performance(
         timings: Reading.Timings(
             extractingSeconds: 0.58,
+            enhancingSeconds: 0.21,
             mediaSeconds: 325,
             readingSeconds: 1.1,
             realtimeFactor: 295

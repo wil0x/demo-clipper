@@ -12,7 +12,7 @@ struct DropZone: View {
             VStack(spacing: 8) {
                 Text("Drop a video or recording here")
                     .font(.title3.weight(.medium))
-                Text("Clipper transcribes it, then picks the clips worth posting.")
+                Text("Clipper cleans the audio, transcribes it, then picks the clips worth posting.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
@@ -34,7 +34,7 @@ struct DropZone: View {
                 // literal makes the URL a format placeholder rather than part
                 // of the markdown, and the link comes out malformed.
                 Text(LocalizedStringKey(
-                    "Powered by [Voz, Clips and Title](\(About.homepage.absoluteString)), "
+                    "Powered by [Clear, Voz, Clips and Title](\(About.homepage.absoluteString)), "
                         + "on-device models from Desert Ant Labs."))
                 Text("Runs entirely on this Mac. Nothing is uploaded.")
             }

@@ -10,6 +10,7 @@ struct PerformanceRows: View {
         // First because it is the first thing that happens to the file, and
         // because End to end counts it.
         row("Audio extraction", performance.timings.extractingSeconds)
+        row("Clear", performance.timings.enhancingSeconds)
         row("Voz", performance.timings.readingSeconds)
         if let selection = performance.selectionSeconds {
             row("Clips", selection)

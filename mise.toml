@@ -6,7 +6,7 @@ experimental = true
 xcodegen = '2.45.3'
 
 [tasks.models]
-description = 'Put the Clips and Title models where the app looks for them'
+description = 'Put the Clear, Voz, Clips and Title models where the app looks for them'
 run = 'Tools/build-models.py'
 
 [tasks.generate]

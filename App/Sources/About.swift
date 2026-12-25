@@ -13,7 +13,7 @@ enum About {
     /// read the same. The splash renders the model names as a link; this is
     /// the plain form.
     static let footer =
-        "Powered by Voz, Clips and Title, on-device models from Desert Ant Labs. "
+        "Powered by Clear, Voz, Clips and Title, on-device models from Desert Ant Labs. "
         + "Runs entirely on this Mac. Nothing is uploaded."
 }
 

@@ -42,6 +42,9 @@ struct Clipper: AsyncParsableCommand {
     )
     var fromTranscript: String?
 
+    @Option(name: .long, help: "Directory holding the Clear model.", completion: .directory)
+    var clearModel: String?
+
     @Option(name: .long, help: "Directory holding the Voz model.", completion: .directory)
     var vozModel: String?
 
@@ -58,6 +61,7 @@ struct Clipper: AsyncParsableCommand {
     /// machine has.
     private var models: ModelLocations {
         var models = ModelLocations.resolved
+        if let clearModel { models.clear = URL(filePath: clearModel) }
         if let vozModel { models.voz = URL(filePath: vozModel) }
         if let clipsModel { models.clips = URL(filePath: clipsModel) }
         if let titleModel { models.title = URL(filePath: titleModel) }
@@ -106,12 +110,19 @@ struct Clipper: AsyncParsableCommand {
 
 extension Clipper {
     private func read(_ asset: AVURLAsset, named name: String) async throws -> Reading {
-        Progress.log("Transcribing \(name)")
-        let reader = Reader(speech: Speech(directory: models.voz))
+        Progress.log("Cleaning and transcribing \(name)")
+        let reader = Reader(
+            speech: Speech(directory: models.voz),
+            enhancement: Enhancement(directory: models.clear)
+        )
         let reading = try await reader.read(asset) { stage in
             switch stage {
             case .extractingAudio(let fraction):
                 Progress.update("Loading audio", "\(Int(fraction * 100))%")
+            case .loadingClear(let fraction):
+                Progress.update("Loading Clear", "\(Int(fraction * 100))%")
+            case .enhancing(let fraction):
+                Progress.update("Cleaning audio", "\(Int(fraction * 100))%")
             case .loadingSpeech(let fraction):
                 Progress.update("Loading Voz", "\(Int(fraction * 100))%")
             case .transcribing(let fraction):
@@ -119,7 +130,7 @@ extension Clipper {
             }
         }
         Progress.finish(
-            "\(reading.sentences.count) sentences (Voz"
+            "\(reading.sentences.count) sentences (Clear, Voz"
             + (reading.speedLabel.map { ", \($0)" } ?? "") + ")"
         )
         return reading

@@ -11,23 +11,41 @@ struct Reader: Sendable {
     /// model.
     let speech: Speech
 
+    /// The enhancer, held for the same reason as ``speech``.
+    let enhancement: Enhancement
+
     /// Where a read has got to. Pulling the audio out of the container is a
     /// step of its own, and long enough on a large recording to count.
     enum Stage: Sendable, Equatable {
         case extractingAudio(fraction: Double)
+        case loadingClear(fraction: Double)
+        case enhancing(fraction: Double)
         case loadingSpeech(fraction: Double)
         case transcribing(fraction: Double)
     }
 
-    init(speech: Speech? = nil) {
+    init(speech: Speech? = nil, enhancement: Enhancement? = nil) {
         self.speech = speech ?? Speech(directory: ModelLocations.resolved.voz)
+        self.enhancement = enhancement ?? Enhancement(directory: ModelLocations.resolved.clear)
     }
 
-    /// Loads the model without transcribing anything.
+    /// Loads the recognizer without transcribing anything.
     func prepare(
         progress: @escaping @Sendable (Speech.Progress) -> Void = { _ in }
     ) async throws {
         try await speech.prepare(progress: progress)
+    }
+
+    /// Loads Clear on its own, for a warm-up that reports the models apart.
+    func prepareEnhancement(
+        progress: @escaping @Sendable (Enhancement.Progress) -> Void = { _ in }
+    ) async throws {
+        try await enhancement.prepare(progress: progress)
+    }
+
+    /// Whether Clear's weights are already on this machine.
+    func enhancementIsDownloaded() async -> Bool {
+        await enhancement.isDownloaded()
     }
 
     func read(
@@ -46,12 +64,20 @@ struct Reader: Sendable {
         let extractingSeconds = -extracting.timeIntervalSinceNow
         defer { try? FileManager.default.removeItem(at: audio) }
 
+        // Clear first: Voz transcribes what is said, and a noisy room is
+        // easier to read once the voice is forward and the hiss is gone.
+        progress(.enhancing(fraction: 0))
+        let cleaned = try await enhancement.enhance(audio) {
+            progress(Stage($0))
+        }
+        defer { try? FileManager.default.removeItem(at: cleaned.url) }
+
         // Said here rather than left to the recognizer's first callback: a
         // loaded model reports nothing until it has read something, and the
         // step before this one would go on claiming to be running until then.
         progress(.transcribing(fraction: 0))
 
-        let transcript = try await speech.transcribe(audio) {
+        let transcript = try await speech.transcribe(cleaned.url) {
             progress(Stage($0))
         }
         let sentences = Sentence.sentences(from: transcript.words)
@@ -61,6 +87,7 @@ struct Reader: Sendable {
             sentences: sentences,
             timings: Reading.Timings(
                 extractingSeconds: extractingSeconds,
+                enhancingSeconds: cleaned.enhancingSeconds,
                 mediaSeconds: transcript.mediaSeconds,
                 readingSeconds: transcript.readingSeconds,
                 realtimeFactor: transcript.realtimeFactor
@@ -121,6 +148,13 @@ extension Reader.Stage {
         self = switch progress {
         case .loading(let fraction): .loadingSpeech(fraction: fraction)
         case .reading(let fraction): .transcribing(fraction: fraction)
+        }
+    }
+
+    init(_ progress: Enhancement.Progress) {
+        self = switch progress {
+        case .loading(let fraction): .loadingClear(fraction: fraction)
+        case .enhancing(let fraction): .enhancing(fraction: fraction)
         }
     }
 }

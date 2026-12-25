@@ -1,8 +1,8 @@
 import DesertAntUI
 import SwiftUI
 
-// A first launch fetches 1GB of weights. Offering a drop zone during that only
-// leads to a video sitting in the same queue.
+// A first launch fetches a gigabyte of weights. Offering a drop zone during
+// that only leads to a video sitting in the same queue.
 struct WarmupView: View {
     @Environment(ModelWarmup.self) private var warmup
 

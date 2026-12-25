@@ -1,3 +1,4 @@
+import Clear
 import Clips
 import Foundation
 import Title
@@ -11,10 +12,10 @@ import Voz
 /// Looked for in two places, first hit wins:
 ///
 /// 1. the environment: `CLIPPER_CLIPS_MODEL`, `CLIPPER_TITLE_MODEL`,
-///    `CLIPPER_VOZ_MODEL`
+///    `CLIPPER_VOZ_MODEL`, `CLIPPER_CLEAR_MODEL`
 /// 2. ``root``, where `mise run models` puts them
 ///
-/// `nil` for any of the three hands the choice to the managed cache, which
+/// `nil` for any of the four hands the choice to the managed cache, which
 /// fetches the pinned revision from the Hub. `Titles` itself only takes a
 /// directory, so ``ClipFinder`` resolves `TitleModel` and passes the result.
 struct ModelLocations: Sendable, Equatable {
@@ -28,10 +29,14 @@ struct ModelLocations: Sendable, Equatable {
     /// A directory holding the files in ``vozFiles``.
     var voz: URL?
 
-    init(clips: URL? = nil, title: URL? = nil, voz: URL? = nil) {
+    /// A directory holding the files in ``clearFiles``.
+    var clear: URL?
+
+    init(clips: URL? = nil, title: URL? = nil, voz: URL? = nil, clear: URL? = nil) {
         self.clips = clips
         self.title = title
         self.voz = voz
+        self.clear = clear
     }
 
     /// Where `mise run models` writes them. Not sandboxed, so the app and the
@@ -45,7 +50,8 @@ struct ModelLocations: Sendable, Equatable {
         ModelLocations(
             clips: found("CLIPPER_CLIPS_MODEL", "clips"),
             title: found("CLIPPER_TITLE_MODEL", "title"),
-            voz: found("CLIPPER_VOZ_MODEL", "voz")
+            voz: found("CLIPPER_VOZ_MODEL", "voz"),
+            clear: found("CLIPPER_CLEAR_MODEL", "clear")
         )
     }
 
@@ -69,6 +75,11 @@ struct ModelLocations: Sendable, Equatable {
     static let vozFiles: [String] =
         (VozModel.files[.apple] ?? []).map { $0.hasSuffix("/") ? String($0.dropLast()) : $0 }
 
+    /// The files the Clear SDK insists on, asked of the SDK for the same
+    /// reason as ``clipsFiles``. The default variant is `clear-studio`.
+    static let clearFiles: [String] =
+        (ClearModel.files[.apple] ?? []).map { $0.hasSuffix("/") ? String($0.dropLast()) : $0 }
+
     /// What is missing from `directory`, or nothing when it is complete.
     static func missing(_ names: [String], in directory: URL) -> [String] {
         // Unencoded: the default path lives under "Application Support", and a
@@ -89,6 +100,7 @@ struct ModelLocations: Sendable, Equatable {
         let wanted = switch folder {
         case "clips": clipsFiles
         case "voz": vozFiles
+        case "clear": clearFiles
         default: titleFiles
         }
         return candidates.first { missing(wanted, in: $0).isEmpty }?.resolvingSymlinksInPath()

@@ -187,7 +187,8 @@ private struct DetailContent: View {
             } else {
                 ContentUnavailableView("No clip selected", systemImage: "sparkles.rectangle.stack")
             }
-        case .extractingAudio, .loadingSpeech, .transcribing, .preparingModels, .selecting:
+        case .extractingAudio, .loadingClear, .enhancing, .loadingSpeech, .transcribing,
+             .preparingModels, .selecting:
             WorkingView()
         }
     }

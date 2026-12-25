@@ -18,7 +18,7 @@ must credit Desert Ant Labs (<https://license.desertant.com/attribution>).
 
 | Package | What it does here |
 |---|---|
-| [`desert-ant-core`](https://github.com/Desert-Ant-Labs/desert-ant-core) | The three models. `Voz` reads the speech; `Clips` picks which sentences make a clip; `Title` writes the title and description each one is posted under |
+| [`desert-ant-core`](https://github.com/Desert-Ant-Labs/desert-ant-core) | The four models. `Clear` cleans the speech; `Voz` reads it; `Clips` picks which sentences make a clip; `Title` writes the title and description each one is posted under |
 
 The package bundles no weights. The app reads the models from the directory
 `mise run models` fills in, and each model carries its own third-party notices
